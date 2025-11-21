@@ -1,60 +1,59 @@
-include(joinpath("..", "..", "Horizons.jl", "src", "CRHorizons.jl"))
 include(joinpath("..", "..", "AssetCrates.jl", "src", "AssetCrates.jl"))
 
-using .CRHorizons
 using .AssetCrates
+using WaveFlow
 
-include(joinpath("..", "..", "Cruise.jl", "src", "Cruise.jl"))
+#include(joinpath("..", "..", "Cruise.jl", "src", "Cruise.jl"))
 include(joinpath("..", "..", "SDLOutdoors.jl", "src", "SDLOutdoors.jl"))
 include(joinpath("..", "..", "SDLHorizons.jl", "src", "SDLHorizons.jl"))
 
-using .Cruise
+using Cruise
 using .SDLOutdoors
 using .SDLHorizons
 
 # We create a new app
 const app = CruiseApp()
 const Close = Ref(false)
-od = ODApp()
-
-# Initialise SDL style window with a SDL renderer
-win = CreateWindow(od, SDLStyle, "Example", 640, 480)
-backend = InitBackend(SDLRender, GetStyle(win).window)
-assets = CrateManager()
+const assets = CrateManager()
 
 AssetCrates.getmanager() = assets
-CreateViewport(backend, 640, 480)
 
-Outdoors.connect(NOTIF_QUIT_EVENT) do
-	Close[] = true
-end
+include("audio.jl")
+include("global.jl")
+include("paddles.jl")
+include("ball.jl")
+
+# Initialise SDL style window with a SDL renderer
+const win = CreateWindow(SDLStyle, "Example", 640, 480)
+const backend = InitBackend(SDLRender, GetStyle(win).window, 640, 480)
+const screen = get_texture(backend.viewport.screen)
 
 # We import our resource as an ImageCrate
 img = @crate "..|assets|001.png"::ImageCrate
 
-# Then we define our bindings
-@InputMap UP("UP", "W")
-@InputMap LEFT("LEFT", "A")
-@InputMap DOWN("DOWN", "S")
-@InputMap RIGHT("RIGHT", "D")
+const player = PlayerPaddle(paddle_offset)
+const ai = AIPaddle(window_size[1]-paddle_offset)
+const ball = Ball()
+ball.speed = 200
+player.speed = 510
+ai.speed = 510
 
-# We create a new renderable object
+Cruise.EventNotifiers.connect(Rebounce) do p
+	ai.dest = p[2]
+	player.dest = p[1]
+end
 
-texture = Texture(backend, img)
+play!(bgm)
 
-pos = Vec2f(0,0)
+shader = CRTDistortionShader(0.1,0.5,3)
 
-# Our game loop. It update events and render for us. Once the window will be closed, it will stop.
-@gameloop app begin
-	EventLoop(od, SDLStyle)
-    pos.x += IsKeyPressed(win, RIGHT) - IsKeyPressed(win, LEFT)
-    pos.y += IsKeyPressed(win, DOWN) - IsKeyPressed(win, UP)
-    DrawTexture2D(backend, texture, Rect2Df(pos...,1,1))
-    
-    SetDrawColor(backend, WHITE)
-    ClearViewport(backend)
-    UpdateRender(backend)
-    #println(LOOP_VAR.delta_seconds) # LOOP_VAR contain the internal data of our loop
+@gameloop max_fps=60 begin
+    Δ = LOOP_VAR.delta_seconds
+	update!(backend,player,Δ)
+	update!(backend,ai,Δ,window_size[2])
+	update!(backend,ball,Δ,player,ai)
+	ApplySDLShader(backend,screen,shader)
+    #println("FPS: $(1/Δ)")
 
-    Close[] && shutdown!()
+    app.ShouldClose && shutdown!()
 end
