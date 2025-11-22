@@ -3,13 +3,13 @@
 chart = []
 
 screen_scale = backend.viewport.screen.rect.dimensions
-set_scale = 6
+set_scale(screen_scale, 15)
 
-on_timestamp!(rhythm, 1) do
-	bgcolors[backend] = WHITE
-end
+screen_anim = RAnimation(@animationframe 0 => 15 1 => 4 LinearTransition() EaseOut{2}(); loop=1)
 
-function set_scale(dim, scale)
-	dim.x = scale
-	dim.y = scale
+on_timestamp!(rhythm, 0.5) do
+	bind_track!(tracks, :sx, screen_anim, screen_scale, 1)
+	bind_track!(tracks, :sy, screen_anim, screen_scale, 2)
+	ReAnimation.play!(tracks)
+	#bgcolors[backend] = WHITE
 end
