@@ -6,7 +6,7 @@
 ########################################################## CORE #######################################################
 
 const window_size = iVec2(640, 480)
-const scale = 1
+const scale = 4
 const paddle_offset = 30
 const gameover = Ref(false)
 const gamewon = Ref(false)

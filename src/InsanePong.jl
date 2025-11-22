@@ -3,11 +3,11 @@ include(joinpath("..", "..", "AssetCrates.jl", "src", "AssetCrates.jl"))
 using .AssetCrates
 using WaveFlow
 
-#include(joinpath("..", "..", "Cruise.jl", "src", "Cruise.jl"))
+include(joinpath("..", "..", "Cruise.jl", "src", "Cruise.jl"))
 include(joinpath("..", "..", "SDLOutdoors.jl", "src", "SDLOutdoors.jl"))
 include(joinpath("..", "..", "SDLHorizons.jl", "src", "SDLHorizons.jl"))
 
-using Cruise
+using .Cruise
 using .SDLOutdoors
 using .SDLHorizons
 
@@ -15,6 +15,7 @@ using .SDLHorizons
 const app = CruiseApp()
 const Close = Ref(false)
 const assets = CrateManager()
+bgcolors = app.render.other
 
 AssetCrates.getmanager() = assets
 
@@ -25,8 +26,10 @@ include("ball.jl")
 
 # Initialise SDL style window with a SDL renderer
 const win = CreateWindow(SDLStyle, "Example", 640, 480)
-const backend = InitBackend(SDLRender, GetStyle(win).window, 640, 480)
+const backend = InitBackend(SDLRender, GetStyle(win).window, 640/scale, 480/scale)
 const screen = get_texture(backend.viewport.screen)
+backend.viewport.screen.rect.dimensions.x = scale
+backend.viewport.screen.rect.dimensions.y = scale
 
 # We import our resource as an ImageCrate
 img = @crate "..|assets|001.png"::ImageCrate
@@ -42,7 +45,7 @@ Cruise.EventNotifiers.connect(Rebounce) do p
 	ai.dest = p[2]
 	player.dest = p[1]
 end
-
+start!(audio)
 play!(bgm)
 
 shader = CRTDistortionShader(0.1,0.5,3)
