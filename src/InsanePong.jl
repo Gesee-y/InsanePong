@@ -21,6 +21,7 @@ AssetCrates.getmanager() = assets
 
 include("audio.jl")
 include("global.jl")
+include("chart.jl")
 include("paddles.jl")
 include("ball.jl")
 
@@ -37,9 +38,12 @@ img = @crate "..|assets|001.png"::ImageCrate
 const player = PlayerPaddle(paddle_offset)
 const ai = AIPaddle(window_size[1]-paddle_offset)
 const ball = Ball()
+const rhythm = RhythmChart()
 ball.speed = 200
 player.speed = 510
 ai.speed = 510
+
+include("chart_event.jl")
 
 Cruise.EventNotifiers.connect(Rebounce) do p
 	ai.dest = p[2]
@@ -52,6 +56,7 @@ shader = CRTDistortionShader(0.1,0.5,3)
 
 @gameloop max_fps=60 begin
     Δ = LOOP_VAR.delta_seconds
+    update_chart(rhythm,bgm)
 	update!(backend,player,Δ)
 	update!(backend,ai,Δ,window_size[2])
 	update!(backend,ball,Δ,player,ai)

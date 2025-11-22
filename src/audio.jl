@@ -22,3 +22,5 @@ WaveFlow.load_audio(c::AudioStreamCrate, id="") = begin
     add_to_group!(audio.buses[1].groups[1], src)
     return src
 end
+
+get_audio_pos(bgm) = WaveFlow.sample_position(bgm)/audio.sample_rate
