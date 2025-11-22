@@ -28,3 +28,7 @@ const app = CruiseApp()
 const bgm = load_audio(@crate "..|snd|bad_apple.ogg"::AudioStreamCrate)
 #const paddle_ball_sfx = @crate "..|snd|ping.mp3"::SoundCrate
 
+function set_scale(dim, scale)
+    dim.x = scale
+    dim.y = scale
+end

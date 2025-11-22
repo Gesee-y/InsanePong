@@ -1,7 +1,10 @@
 include(joinpath("..", "..", "AssetCrates.jl", "src", "AssetCrates.jl"))
+include(joinpath("..", "..", "WaveFlow.jl", "src", "WaveFlow.jl"))
+include(joinpath("..", "..", "ReAnimation.jl", "src", "ReAnimation.jl"))
 
 using .AssetCrates
-using WaveFlow
+using .WaveFlow
+using .ReAnimation
 
 include(joinpath("..", "..", "Cruise.jl", "src", "Cruise.jl"))
 include(joinpath("..", "..", "SDLOutdoors.jl", "src", "SDLOutdoors.jl"))
@@ -15,6 +18,7 @@ using .SDLHorizons
 const app = CruiseApp()
 const Close = Ref(false)
 const assets = CrateManager()
+const tracks = TrackManager()
 bgcolors = app.render.other
 
 AssetCrates.getmanager() = assets
@@ -26,8 +30,8 @@ include("paddles.jl")
 include("ball.jl")
 
 # Initialise SDL style window with a SDL renderer
-const win = CreateWindow(SDLStyle, "Example", 640, 480)
-const backend = InitBackend(SDLRender, GetStyle(win).window, 640/scale, 480/scale)
+const win = CreateWindow(SDLStyle, "Example", window_size...)
+const backend = InitBackend(SDLRender, GetStyle(win).window, (window_size/scale)...)
 const screen = get_texture(backend.viewport.screen)
 backend.viewport.screen.rect.dimensions.x = scale
 backend.viewport.screen.rect.dimensions.y = scale
@@ -50,7 +54,7 @@ Cruise.EventNotifiers.connect(Rebounce) do p
 	player.dest = p[1]
 end
 start!(audio)
-play!(bgm)
+WaveFlow.play!(bgm)
 
 shader = CRTDistortionShader(0.1,0.5,3)
 
@@ -61,7 +65,7 @@ shader = CRTDistortionShader(0.1,0.5,3)
 	update!(backend,ai,Δ,window_size[2])
 	update!(backend,ball,Δ,player,ai)
 	ApplySDLShader(backend,screen,shader)
-    #println("FPS: $(1/Δ)")
+    ReAnimation.update!(tracks, Δ)
 
     app.ShouldClose && shutdown!()
 end
